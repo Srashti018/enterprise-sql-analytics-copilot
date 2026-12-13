@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Enterprise NL2SQL & Engagement Analytics Copilot</title>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <style>
+    :root {
+      --bg-primary: #090d12;
+      --bg-panel: #101720;
+      --bg-card: #16202c;
+      --border: #233142;
+      --accent: #10b981;
+      --accent-soft: rgba(16, 185, 129, 0.14);
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --code-bg: #070a0e;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-main);
+      height: 100vh;
+      display: grid;
+      grid-template-columns: 290px 1fr 340px;
+      overflow: hidden;
+    }
+    aside, main { height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+    .left-pane { background: var(--bg-panel); border-right: 1px solid var(--border); padding: 18px; }
+    .right-pane { background: var(--bg-panel); border-left: 1px solid var(--border); padding: 18px; }
+    .center-pane { background: var(--bg-primary); }
+    .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
+    .brand-badge {
+      width: 32px; height: 32px; border-radius: 8px; background: var(--accent-soft);
+      border: 1px solid var(--accent); color: var(--accent); display: grid; place-items: center; font-weight: 700;
+    }
+    .brand h1 { font-size: 14px; font-weight: 700; letter-spacing: 0.3px; }
+    .brand span { font-size: 11px; color: var(--text-muted); display: block; }
+    .section-label {
+      font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em;
+      color: var(--text-muted); margin: 14px 0 8px; font-weight: 600;
+    }
+    .upload-box {
+      border: 1px dashed var(--border); border-radius: 10px; padding: 12px;
+      text-align: center; cursor: pointer; background: var(--bg-card); transition: 0.2s;
+    }
+    .upload-box:hover { border-color: var(--accent); }
+    .upload-box p { font-size: 12px; color: var(--text-muted); }
+    .schema-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 4px; }
+    .table-card {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: 10px;
+    }
+    .table-header { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; color: var(--accent); margin-bottom: 6px; }
+    .col-item { font-size: 11px; color: var(--text-muted); display: flex; justify-content: space-between; padding: 2px 0; }
+    .topbar {
+      padding: 14px 22px; border-bottom: 1px solid var(--border); display: flex;
+      justify-content: space-between; align-items: center; background: var(--bg-panel);
+    }
+    .status-pill {
+      font-size: 11px; padding: 4px 10px; border-radius: 999px;
+      background: var(--accent-soft); color: var(--accent); border: 1px solid rgba(16,185,129,0.35);
+    }
+    .chat-feed { flex: 1; overflow-y: auto; padding: 22px; display: flex; flex-direction: column; gap: 18px; }
+    .sample-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip {
+      background: var(--bg-card); border: 1px solid var(--border); color: var(--text-main);
+      padding: 7px 12px; border-radius: 999px; font-size: 12px; cursor: pointer; transition: 0.2s;
+    }
+    .chip:hover { border-color: var(--accent); color: var(--accent); }
+    .msg { max-width: 92%; padding: 14px 16px; border-radius: 12px; font-size: 13.5px; line-height: 1.55; }
+    .msg.user { align-self: flex-end; background: var(--accent-soft); border: 1px solid rgba(16,185,129,0.4); }
+    .msg.bot { align-self: flex-start; background: var(--bg-panel); border: 1px solid var(--border); width: 100%; }
+    .data-table-wrap { margin-top: 12px; overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { background: var(--bg-card); color: var(--accent); font-weight: 600; }
+    .input-bar {
+      padding: 14px 22px; border-top: 1px solid var(--border); background: var(--bg-panel);
+      display: flex; gap: 10px;
+    }
+    input[type="text"] {
+      flex: 1; background: var(--bg-card); border: 1px solid var(--border); color: var(--text-main);
+      padding: 11px 14px; border-radius: 8px; font-size: 13px; outline: none;
+    }
+    input[type="text"]:focus { border-color: var(--accent); }
+    button.send-btn {
+      background: var(--accent); color: #052e16; border: none; padding: 0 18px;
+      border-radius: 8px; font-weight: 700; font-size: 13px; cursor: pointer;
+    }
+    .sql-box {
+      background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px;
+      padding: 12px; font-family: 'Fira Code', monospace; font-size: 12px; color: #34d399;
+      white-space: pre-wrap; word-break: break-word; margin-bottom: 12px;
+    }
+    .metric-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    .metric-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
+    .metric-card span { font-size: 11px; color: var(--text-muted); display: block; }
+    .metric-card strong { font-size: 15px; color: var(--text-main); }
+    .reasoning-box { font-size: 12px; color: var(--text-muted); line-height: 1.5; background: var(--bg-card); padding: 10px; border-radius: 8px; border: 1px solid var(--border); }
+  </style>
+</head>
+<body>
+  <aside class="left-pane">
+    <div class="brand">
+      <div class="brand-badge">SQL</div>
+      <div>
+        <h1>Engagement Copilot</h1>
+        <span>NL2SQL & KPI Intelligence</span>
+      </div>
+    </div>
+    <div class="upload-box" onclick="document.getElementById('csvInput').click()">
+      <p><strong>+ Upload CSV Dataset</strong><br/>Auto-creates queryable SQL table</p>
+      <input type="file" id="csvInput" accept=".csv" hidden onchange="uploadCSV(event)" />
+    </div>
+    <div class="section-label">Live Database Schema</div>
+    <div class="schema-list" id="schemaList">Loading schema...</div>
+  </aside>
+
+  <main class="center-pane">
+    <div class="topbar">
+      <strong style="font-size:13px;">Enterprise Sales & Incentives Workspace</strong>
+      <span class="status-pill">● Read-Only SELECT Guardrail Active</span>
+    </div>
+    <div class="chat-feed" id="chatFeed">
+      <div>
+        <p style="font-size:13px; color:var(--text-muted); margin-bottom:10px;">Ask natural-language business questions across employee performance, sales quotas, and recognition awards:</p>
+        <div class="sample-chips">
+          <button class="chip" onclick="askSample('Which region generated the highest total Q3 and Q4 achieved sales?')">Highest sales by region</button>
+          <button class="chip" onclick="askSample('List all Platinum tier reps with their achieved revenue and bonus payouts')">Platinum tier payouts</button>
+          <button class="chip" onclick="askSample('Show top 5 employees ranked by recognition points awarded')">Top recognition awardees</button>
+        </div>
+      </div>
+    </div>
+    <div class="input-bar">
+      <input type="text" id="questionInput" placeholder="Ask a business question (e.g., Compare Q3 vs Q4 total bonus payouts)..." onkeydown="if(event.key==='Enter') sendQuery()" />
+      <button class="send-btn" onclick="sendQuery()">Run Query</button>
+    </div>
+  </main>
+
+  <aside class="right-pane">
+    <div class="section-label" style="margin-top:0;">SQL Audit & Telemetry</div>
+    <div class="metric-grid">
+      <div class="metric-card"><span>Latency</span><strong id="latencyVal">—</strong></div>
+      <div class="metric-card"><span>Rows Returned</span><strong id="rowsVal">—</strong></div>
+    </div>
+    <div class="section-label">Generated Read-Only SQL</div>
+    <div class="sql-box" id="sqlOutput">-- Waiting for query...</div>
+    <div class="section-label">Planner Reasoning</div>
+    <div class="reasoning-box" id="reasoningOutput">Schema-grounded query plan will appear here.</div>
+  </aside>
+
+  <script>
+    async function loadSchema() {
+      const res = await fetch('/schema');
+      const data = await res.json();
+      const container = document.getElementById('schemaList');
+      container.innerHTML = '';
+      for (const [table, info] of Object.entries(data.tables)) {
+        const colsHtml = info.columns.map(c => `<div class="col-item"><span>${c.name}</span><span>${c.type}</span></div>`).join('');
+        container.innerHTML += `<div class="table-card"><div class="table-header"><span>${table}</span><span>${info.row_count} rows</span></div>${colsHtml}</div>`;
+      }
+    }
+
+    async function uploadCSV(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const formData = new FormData();
+      formData.append('file', file);
+      const res = await fetch('/upload-csv', { method: 'POST', body: formData });
+      const data = await res.json();
+      if (res.ok) {
+        alert(`Loaded table '${data.table_name}' (${data.rows_loaded} rows)`);
+        loadSchema();
+      } else {
+        alert(data.detail || 'CSV upload failed');
+      }
+    }
+
+    function askSample(q) {
+      document.getElementById('questionInput').value = q;
+      sendQuery();
+    }
+
+    async function sendQuery() {
+      const input = document.getElementById('questionInput');
+      const q = input.value.trim();
+      if (!q) return;
+      input.value = '';
+
+      const feed = document.getElementById('chatFeed');
+      feed.innerHTML += `<div class="msg user">${q}</div>`;
+      const loadingId = 'msg-' + Date.now();
+      feed.innerHTML += `<div class="msg bot" id="${loadingId}">Generating & executing SQL...</div>`;
+      feed.scrollTop = feed.scrollHeight;
+
+      const res = await fetch('/query', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question: q })
+      });
+      const data = await res.json();
+      const botDiv = document.getElementById(loadingId);
+
+      if (!res.ok) {
+        botDiv.innerHTML = `<span style="color:#f87171;">Error: ${data.detail}</span>`;
+        return;
+      }
+
+      document.getElementById('latencyVal').innerText = `${data.latency_ms} ms`;
+      document.getElementById('rowsVal').innerText = data.row_count;
+      document.getElementById('sqlOutput').innerText = data.sql_query;
+      document.getElementById('reasoningOutput').innerText = data.reasoning;
+
+      let tableHtml = '';
+      if (data.rows && data.rows.length > 0) {
+        const headers = data.columns.map(c => `<th>${c}</th>`).join('');
+        const bodyRows = data.rows.map(r => `<tr>${data.columns.map(c => `<td>${r[c] ?? ''}</td>`).join('')}</tr>`).join('');
+        tableHtml = `<div class="data-table-wrap"><table><thead><tr>${headers}</tr></thead><tbody>${bodyRows}</tbody></table></div>`;
+      }
+
+      botDiv.innerHTML = `${marked.parse(data.answer)}${tableHtml}`;
+      feed.scrollTop = feed.scrollHeight;
+    }
+
+    loadSchema();
+  </script>
+</body>
+</html>

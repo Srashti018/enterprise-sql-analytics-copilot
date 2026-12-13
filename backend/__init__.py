@@ -1,0 +1,1 @@
+"""Enterprise SQL & Engagement Analytics Copilot backend package."""
